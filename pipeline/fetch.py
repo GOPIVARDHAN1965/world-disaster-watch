@@ -29,15 +29,20 @@ ALERT_RANK = {"Green": 1, "Orange": 2, "Red": 3}
 
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "world-disaster-watch (github.com/GOPIVARDHAN1965)"})
-    for attempt in range(3):
+    # GDACS stalls for a minute or two now and then; back off long enough to ride it out.
+    for attempt in range(5):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 return json.load(r)
-        except OSError as e:
-            if attempt == 2:
+        except urllib.error.HTTPError as e:
+            if e.code == 404 or attempt == 4:
                 raise
             print(f"retry {url}: {e}")
-            time.sleep(5)
+        except OSError as e:
+            if attempt == 4:
+                raise
+            print(f"retry {url}: {e}")
+        time.sleep(15 * (attempt + 1))
 
 
 def clockwise(geom):
